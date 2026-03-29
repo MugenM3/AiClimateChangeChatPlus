@@ -1,0 +1,1289 @@
+﻿diff --git "a/D:\\Sar-Chout-Yote\\grow-wise-ai-22\\src/components/AIAdvisoryCard.tsx" "b/D:\\kmkoMinAi\\grow-wise-ai-22\\src/components/AIAdvisoryCard.tsx"
+index bb8c520..52b7e34 100644
+--- "a/D:\\Sar-Chout-Yote\\grow-wise-ai-22\\src/components/AIAdvisoryCard.tsx"
++++ "b/D:\\kmkoMinAi\\grow-wise-ai-22\\src/components/AIAdvisoryCard.tsx"
+@@ -1,8 +1,10 @@
+ import { useState } from "react";
+ import { motion } from "framer-motion";
+-import { Bot, Send, Lightbulb } from "lucide-react";
++import { Bot, Send, Lightbulb, Loader2 } from "lucide-react";
+ import { Button } from "@/components/ui/button";
+ import { Input } from "@/components/ui/input";
++import Groq from "groq-sdk";
++import type { ChatCompletionMessageParam } from "groq-sdk/resources/chat/completions";
+ 
+ const suggestions = [
+   "ßÇàßÇòßÇ½ßÇ╕ßÇüßÇäßÇ║ßÇ╕ßÇÇßÇ¡ßÇ» ßÇÿßÇÜßÇ║ßÇíßÇüßÇ╗ßÇ¡ßÇößÇ║ ßÇ¢ßÇ▒ßÇ£ßÇ▒ßÇ¼ßÇäßÇ║ßÇ╕ßÇ₧ßÇäßÇ╖ßÇ║ßÇ£ßÇ▓?",
+@@ -10,20 +12,73 @@ const suggestions = [
+   "ßÇ¢ßÇ▒ßÇ¼ßÇéßÇ½ßÇÇßÇ¡ßÇ» ßÇ₧ßÇÿßÇ¼ßÇ¥ßÇößÇèßÇ║ßÇ╕ßÇûßÇ╝ßÇäßÇ╖ßÇ║ ßÇÿßÇÜßÇ║ßÇ£ßÇ¡ßÇ» ßÇÇßÇ¼ßÇÇßÇ╜ßÇÜßÇ║ßÇÖßÇ£ßÇ▓?",
+ ];
+ 
++// Initialize Groq
++const apiKey = import.meta.env.VITE_GROQ_API_KEY;
++const groq = new Groq({
++  apiKey,
++  dangerouslyAllowBrowser: true,
++});
++
+ const AIAdvisoryCard = () => {
+-  const [messages, setMessages] = useState([
+-    { role: "assistant", content: "ßÇÖßÇäßÇ║ßÇ╣ßÇéßÇ£ßÇ¼ßÇòßÇ½! ßÇÇßÇ╗ßÇ╜ßÇößÇ║ßÇÉßÇ▒ßÇ¼ßÇ║ßÇÇ ßÇ₧ßÇäßÇ╖ßÇ║ßÇ¢ßÇ▓ßÇ╖ AI ßÇàßÇ¡ßÇ»ßÇÇßÇ║ßÇòßÇ╗ßÇ¡ßÇ»ßÇ╕ßÇ¢ßÇ▒ßÇ╕ ßÇíßÇÇßÇ╝ßÇ╢ßÇòßÇ▒ßÇ╕ßÇòßÇ½ßüï ßÇ₧ßÇ«ßÇ╕ßÇößÇ╛ßÇ╢ßüè ßÇÖßÇ╝ßÇ▒ßÇåßÇ«ßÇ£ßÇ╜ßÇ╛ßÇ¼ ßÇ₧ßÇ¡ßÇ»ßÇ╖ßÇÖßÇƒßÇ»ßÇÉßÇ║ ßÇàßÇ¡ßÇ»ßÇÇßÇ║ßÇòßÇ╗ßÇ¡ßÇ»ßÇ╕ßÇ¢ßÇ▒ßÇ╕ ßÇößÇèßÇ║ßÇ╕ßÇ£ßÇÖßÇ║ßÇ╕ßÇÖßÇ╗ßÇ¼ßÇ╕ßÇíßÇÇßÇ╝ßÇ▒ßÇ¼ßÇäßÇ║ßÇ╕ ßÇÖßÇ▒ßÇ╕ßÇ£ßÇ¡ßÇ»ßÇÇßÇ║ßÇòßÇ½ßüï ≡ƒî╛" },
++  const [messages, setMessages] = useState<ChatCompletionMessageParam[]>([
++    {
++      role: "assistant",
++      content: "ßÇÖßÇäßÇ║ßÇ╣ßÇéßÇ£ßÇ¼ßÇòßÇ½! ßÇÇßÇ╗ßÇ╜ßÇößÇ║ßÇÉßÇ▒ßÇ¼ßÇ║ßÇÇ ßÇ₧ßÇäßÇ╖ßÇ║ßÇ¢ßÇ▓ßÇ╖ AI ßÇàßÇ¡ßÇ»ßÇÇßÇ║ßÇòßÇ╗ßÇ¡ßÇ»ßÇ╕ßÇ¢ßÇ▒ßÇ╕ ßÇíßÇÇßÇ╝ßÇ╢ßÇòßÇ▒ßÇ╕ßÇòßÇ½ßüï ≡ƒî╛",
++    },
+   ]);
+   const [input, setInput] = useState("");
++  const [isLoading, setIsLoading] = useState(false);
++
++  const handleSend = async (text?: string) => {
++    const msg = text || input;
++    if (!msg.trim() || isLoading) return;
+ 
+-  const handleSend = () => {
+-    if (!input.trim()) return;
+-    setMessages((prev) => [
+-      ...prev,
+-      { role: "user", content: input },
+-      { role: "assistant", content: "ßÇ₧ßÇäßÇ╖ßÇ║ßÇÖßÇ╝ßÇ▒ßÇåßÇ«ßÇ£ßÇ╜ßÇ╛ßÇ¼ ßÇàßÇ¡ßÇ»ßÇæßÇ¡ßÇ»ßÇäßÇ║ßÇ╕ßÇå (ßüäßüé%) ßÇößÇ╛ßÇäßÇ╖ßÇ║ ßÇùßÇ»ßÇÆßÇ╣ßÇôßÇƒßÇ░ßÇ╕ßÇößÇ▒ßÇ╖ ßÇÖßÇ¡ßÇ»ßÇ╕ßÇüßÇößÇ╖ßÇ║ßÇÖßÇ╛ßÇößÇ║ßÇ╕ßÇüßÇ╗ßÇÇßÇ║ßÇíßÇ¢ ßÇ¢ßÇ▒ßÇ£ßÇ▒ßÇ¼ßÇäßÇ║ßÇ╕ßÇüßÇ╝ßÇäßÇ║ßÇ╕ßÇÇßÇ¡ßÇ» ßüé ßÇ¢ßÇÇßÇ║ ßÇößÇ▒ßÇ¼ßÇÇßÇ║ßÇåßÇ»ßÇÉßÇ║ßÇ¢ßÇößÇ║ ßÇíßÇÇßÇ╝ßÇ╢ßÇòßÇ╝ßÇ»ßÇòßÇ½ßÇ₧ßÇèßÇ║ßüï ßÇ¢ßÇ▒ßÇüßÇ╗ßÇ╜ßÇ▒ßÇÉßÇ¼ßÇòßÇ╝ßÇ«ßÇ╕ ßÇ¢ßÇ▒ßÇ¥ßÇòßÇ║ßÇüßÇ╝ßÇäßÇ║ßÇ╕ßÇÇßÇ¡ßÇ» ßÇÇßÇ¼ßÇÇßÇ╜ßÇÜßÇ║ßÇößÇ¡ßÇ»ßÇäßÇ║ßÇòßÇ½ßÇÖßÇèßÇ║ßüï ≡ƒÆº" },
+-    ]);
++    const userMessage: ChatCompletionMessageParam = {
++      role: "user",
++      content: msg,
++    };
++    setMessages((prev) => [...prev, userMessage]);
+     setInput("");
++    setIsLoading(true);
++
++    try {
++      const conversation: ChatCompletionMessageParam[] = [
++        {
++          role: "system",
++          content:
++            "You are a concise agricultural assistant. Answer in Burmese. Keep replies short because you are appearing in a small UI card.",
++        },
++        ...messages,
++        userMessage,
++      ];
++
++      const completion = await groq.chat.completions.create({
++        model: "llama-3.3-70b-versatile", // ΓåÉ updated
++        messages: conversation,
++        temperature: 0.6,
++        max_tokens: 500,
++      });
++
++      const response =
++        completion.choices[0]?.message?.content || "ßÇíßÇûßÇ╝ßÇ▒ßÇ¢ßÇ¢ßÇ╛ßÇ¡ßÇ¢ßÇ¼ßÇÉßÇ╜ßÇäßÇ║ ßÇíßÇåßÇäßÇ║ßÇÖßÇòßÇ╝ßÇ▒ßÇòßÇ½ßüï";
++
++      setMessages((prev) => [
++        ...prev,
++        { role: "assistant", content: response },
++      ]);
++    } catch (error) {
++      console.error("Groq Error:", error);
++      setMessages((prev) => [
++        ...prev,
++        {
++          role: "assistant",
++          content:
++            "Groq API ßÇüßÇ╗ßÇ¡ßÇÉßÇ║ßÇåßÇÇßÇ║ßÇÖßÇ╛ßÇ» ßÇíßÇåßÇäßÇ║ßÇÖßÇòßÇ╝ßÇ▒ßÇòßÇ½ßüï ßÇüßÇ▒ßÇÉßÇ╣ßÇÉßÇàßÇ▒ßÇ¼ßÇäßÇ╖ßÇ║ßÇòßÇ╝ßÇ«ßÇ╕ ßÇæßÇòßÇ║ßÇÖßÇ╢ßÇàßÇÖßÇ║ßÇ╕ßÇÇßÇ╝ßÇèßÇ╖ßÇ║ßÇòßÇ½ßüï",
++        },
++      ]);
++    } finally {
++      setIsLoading(false);
++    }
+   };
+ 
+   return (
+@@ -39,32 +94,45 @@ const AIAdvisoryCard = () => {
+         </div>
+         <div>
+           <h3 className="text-lg font-bold text-foreground">≡ƒñû AI ßÇíßÇÇßÇ╝ßÇ╢ßÇòßÇ▒ßÇ╕</h3>
+-          <p className="text-xs text-muted-foreground">ßÇàßÇÖßÇÉßÇ║ ßÇàßÇ¡ßÇ»ßÇÇßÇ║ßÇòßÇ╗ßÇ¡ßÇ»ßÇ╕ßÇ¢ßÇ▒ßÇ╕ AI ßÇûßÇ╝ßÇäßÇ╖ßÇ║ ßÇíßÇ₧ßÇ»ßÇ╢ßÇ╕ßÇòßÇ╝ßÇ»ßÇ₧ßÇèßÇ║</p>
++          <p className="text-xs text-muted-foreground">ßÇàßÇÖßÇÉßÇ║ ßÇàßÇ¡ßÇ»ßÇÇßÇ║ßÇòßÇ╗ßÇ¡ßÇ»ßÇ╕ßÇ¢ßÇ▒ßÇ╕ AI</p>
+         </div>
+       </div>
+ 
+-      <div className="flex-1 space-y-3 mb-4 max-h-48 overflow-y-auto">
++      <div className="flex-1 space-y-3 mb-4 max-h-48 overflow-y-auto pr-2">
+         {messages.map((msg, i) => (
+-          <div key={i} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
+-            <div className={`max-w-[85%] p-3 rounded-2xl text-sm ${
+-              msg.role === "user"
+-                ? "gradient-hero text-primary-foreground rounded-br-md"
+-                : "bg-muted text-foreground rounded-bl-md"
+-            }`}>
++          <div
++            key={i}
++            className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
++          >
++            <div
++              className={`max-w-[85%] p-3 rounded-2xl text-sm ${
++                msg.role === "user"
++                  ? "gradient-hero text-primary-foreground rounded-br-md"
++                  : "bg-muted text-foreground rounded-bl-md"
++              }`}
++            >
+               {msg.content}
+             </div>
+           </div>
+         ))}
++        {isLoading && (
++          <div className="flex justify-start">
++            <div className="bg-muted p-3 rounded-2xl rounded-bl-md">
++              <Loader2 className="w-4 h-4 animate-spin text-primary" />
++            </div>
++          </div>
++        )}
+       </div>
+ 
+       <div className="flex flex-wrap gap-1.5 mb-3">
+         {suggestions.map((s) => (
+           <button
+             key={s}
+-            onClick={() => setInput(s)}
+-            className="text-xs px-3 py-1.5 rounded-full bg-accent text-accent-foreground hover:bg-primary hover:text-primary-foreground transition-colors"
++            onClick={() => handleSend(s)}
++            className="text-[10px] px-3 py-1.5 rounded-full bg-accent text-accent-foreground hover:bg-primary hover:text-primary-foreground transition-colors"
+           >
+-            <Lightbulb className="w-3 h-3 inline mr-1" />{s}
++            <Lightbulb className="w-3 h-3 inline mr-1" />
++            {s}
+           </button>
+         ))}
+       </div>
+@@ -74,10 +142,16 @@ const AIAdvisoryCard = () => {
+           value={input}
+           onChange={(e) => setInput(e.target.value)}
+           onKeyDown={(e) => e.key === "Enter" && handleSend()}
+-          placeholder="ßÇ₧ßÇäßÇ╖ßÇ║ßÇàßÇ¡ßÇ»ßÇÇßÇ║ßÇòßÇ╗ßÇ¡ßÇ»ßÇ╕ßÇ¢ßÇ▒ßÇ╕ ßÇÖßÇ▒ßÇ╕ßÇüßÇ╜ßÇößÇ║ßÇ╕ßÇÇßÇ¡ßÇ» ßÇÖßÇ▒ßÇ╕ßÇòßÇ½..."
++          placeholder="ßÇÖßÇ▒ßÇ╕ßÇüßÇ╜ßÇößÇ║ßÇ╕ßÇÖßÇ▒ßÇ╕ßÇòßÇ½..."
+           className="flex-1"
++          disabled={isLoading}
+         />
+-        <Button onClick={handleSend} size="icon" className="gradient-hero text-primary-foreground border-0">
++        <Button
++          onClick={() => handleSend()}
++          size="icon"
++          disabled={isLoading}
++          className="gradient-hero text-primary-foreground border-0"
++        >
+           <Send className="w-4 h-4" />
+         </Button>
+       </div>
+@@ -85,4 +159,4 @@ const AIAdvisoryCard = () => {
+   );
+ };
+ 
+-export default AIAdvisoryCard;
++export default AIAdvisoryCard;
+\ No newline at end of file
+diff --git "a/D:\\Sar-Chout-Yote\\grow-wise-ai-22\\src/components/BottomNav.tsx" "b/D:\\kmkoMinAi\\grow-wise-ai-22\\src/components/BottomNav.tsx"
+index 466db3d..284586f 100644
+--- "a/D:\\Sar-Chout-Yote\\grow-wise-ai-22\\src/components/BottomNav.tsx"
++++ "b/D:\\kmkoMinAi\\grow-wise-ai-22\\src/components/BottomNav.tsx"
+@@ -4,7 +4,7 @@ import { useNavigate, useLocation } from "react-router-dom";
+ const tabs = [
+   { icon: Home, label: "ßÇòßÇäßÇ║ßÇÖ", path: "/" },
+   { icon: Leaf, label: "ßÇ₧ßÇ«ßÇ╕ßÇößÇ╛ßÇ╢", path: "/crops" },
+-  { icon: Camera, label: "ßÇàßÇÇßÇäßÇ║", path: "/scan" },
++  { icon: Camera, label: "ßÇàßÇÇßÇößÇ║", path: "/scan" },
+   { icon: Bot, label: "ßÇíßÇÇßÇ╝ßÇ╢ßÇòßÇ▒ßÇ╕", path: "/advisor" },
+   { icon: User, label: "ßÇòßÇ¢ßÇ¡ßÇ»ßÇûßÇ¡ßÇ»ßÇäßÇ║", path: "/profile" },
+ ];
+diff --git "a/D:\\kmkoMinAi\\grow-wise-ai-22\\src/components/CropInput.tsx" "b/D:\\kmkoMinAi\\grow-wise-ai-22\\src/components/CropInput.tsx"
+new file mode 100644
+index 0000000..478f4ad
+--- /dev/null
++++ "b/D:\\kmkoMinAi\\grow-wise-ai-22\\src/components/CropInput.tsx"
+@@ -0,0 +1,73 @@
++import { useState } from "react";
++
++interface Props {
++  crops: string[];
++  setCrops: (crops: string[]) => void;
++}
++
++const CropInput = ({ crops, setCrops }: Props) => {
++  const [newCrop, setNewCrop] = useState("");
++
++  const addCrop = () => {
++    if (!newCrop.trim()) return;
++
++    setCrops([...crops, newCrop.trim()]);
++    setNewCrop("");
++  };
++
++  const updateCrop = (value: string, index: number) => {
++    const updated = [...crops];
++    updated[index] = value;
++    setCrops(updated);
++  };
++
++  const removeCrop = (index: number) => {
++    const updated = crops.filter((_, i) => i !== index);
++    setCrops(updated);
++  };
++
++  return (
++    <div className="space-y-2">
++      <p className="text-sm font-semibold text-foreground">
++        ßÇíßÇôßÇ¡ßÇÇ ßÇ₧ßÇ«ßÇ╕ßÇößÇ╛ßÇ╢ßÇÖßÇ╗ßÇ¼ßÇ╕
++      </p>
++
++      {crops.map((crop, index) => (
++        <div key={index} className="flex gap-2">
++          <input
++            value={crop}
++            onChange={(e) => updateCrop(e.target.value, index)}
++            placeholder="ßÇ₧ßÇ«ßÇ╕ßÇößÇ╛ßÇ╢ßÇæßÇèßÇ╖ßÇ║ßÇòßÇ½"
++            className="flex-1 px-3 py-2 rounded-lg border bg-background text-foreground"
++          />
++
++          <button
++            onClick={() => removeCrop(index)}
++            className="px-3 py-2 rounded-lg bg-red-500 text-white"
++          >
++            Γ£ò
++          </button>
++        </div>
++      ))}
++
++      {/* Add new crop */}
++      <div className="flex gap-2 mt-2">
++        <input
++          value={newCrop}
++          onChange={(e) => setNewCrop(e.target.value)}
++          placeholder="ßÇ₧ßÇ«ßÇ╕ßÇößÇ╛ßÇ╢ßÇíßÇ₧ßÇàßÇ║ßÇæßÇèßÇ╖ßÇ║ßÇòßÇ½"
++          className="flex-1 px-3 py-2 rounded-lg border"
++        />
++
++        <button
++          onClick={addCrop}
++          className="px-3 py-2 rounded-lg bg-primary text-white"
++        >
++          +
++        </button>
++      </div>
++    </div>
++  );
++};
++
++export default CropInput;
+\ No newline at end of file
+diff --git "a/D:\\Sar-Chout-Yote\\grow-wise-ai-22\\src/components/CropStatusCard.tsx" "b/D:\\kmkoMinAi\\grow-wise-ai-22\\src/components/CropStatusCard.tsx"
+index 7b5b509..7f3f207 100644
+--- "a/D:\\Sar-Chout-Yote\\grow-wise-ai-22\\src/components/CropStatusCard.tsx"
++++ "b/D:\\kmkoMinAi\\grow-wise-ai-22\\src/components/CropStatusCard.tsx"
+@@ -1,13 +1,11 @@
+ import { motion } from "framer-motion";
+ import { TrendingUp, AlertTriangle, CheckCircle } from "lucide-react";
+ 
+-const crops = [
+-  { name: "ßÇàßÇòßÇ½ßÇ╕", stage: "ßÇòßÇößÇ║ßÇ╕ßÇòßÇ╜ßÇäßÇ╖ßÇ║ßÇüßÇ╗ßÇ¡ßÇößÇ║", health: 92, status: "healthy", daysLeft: 35 },
+-  { name: "ßÇüßÇ¢ßÇÖßÇÉßÇ«", stage: "ßÇíßÇ₧ßÇ«ßÇ╕ßÇ₧ßÇ«ßÇ╕ßÇüßÇ╗ßÇ¡ßÇößÇ║", health: 78, status: "warning", daysLeft: 20 },
+-  { name: "ßÇéßÇ╗ßÇ»ßÇ╢", stage: "ßÇíßÇòßÇäßÇ║ßÇòßÇ▒ßÇ½ßÇÇßÇ║ßÇüßÇ╗ßÇ¡ßÇößÇ║", health: 95, status: "healthy", daysLeft: 90 },
+-];
++interface Props {
++  crops: string[];
++}
+ 
+-const CropStatusCard = () => {
++const CropStatusCard = ({ crops }: Props) => {
+   return (
+     <motion.div
+       initial={{ opacity: 0, y: 20 }}
+@@ -15,36 +13,79 @@ const CropStatusCard = () => {
+       transition={{ delay: 0.3 }}
+       className="rounded-2xl bg-card p-6 shadow-card"
+     >
+-      <h3 className="text-lg font-bold text-foreground mb-1">≡ƒî╛ ßÇ₧ßÇ«ßÇ╕ßÇößÇ╛ßÇ╢ ßÇíßÇüßÇ╝ßÇ▒ßÇíßÇößÇ▒</h3>
+-      <p className="text-sm text-muted-foreground mb-4">ßÇ₧ßÇ«ßÇ╕ßÇößÇ╛ßÇ╢ ßüâ ßÇÖßÇ╗ßÇ¡ßÇ»ßÇ╕ ßÇàßÇ¡ßÇ»ßÇÇßÇ║ßÇòßÇ╗ßÇ¡ßÇ»ßÇ╕ßÇåßÇ▓</p>
++      <h3 className="text-lg font-bold text-foreground mb-1">
++        ≡ƒî╛ ßÇ₧ßÇ«ßÇ╕ßÇößÇ╛ßÇ╢ ßÇíßÇüßÇ╝ßÇ▒ßÇíßÇößÇ▒
++      </h3>
++
++      <p className="text-sm text-muted-foreground mb-4">
++        {crops.length > 0
++          ? `ßÇ₧ßÇ«ßÇ╕ßÇößÇ╛ßÇ╢ ${crops.length} ßÇÖßÇ╗ßÇ¡ßÇ»ßÇ╕ ßÇàßÇ¡ßÇ»ßÇÇßÇ║ßÇòßÇ╗ßÇ¡ßÇ»ßÇ╕ßÇåßÇ▓`
++          : "ßÇ₧ßÇ«ßÇ╕ßÇößÇ╛ßÇ╢ ßÇÖßÇ¢ßÇ╛ßÇ¡ßÇ₧ßÇ▒ßÇ╕ßÇòßÇ½"}
++      </p>
+ 
+       <div className="space-y-3">
+-        {crops.map((crop) => (
+-          <div key={crop.name} className="p-3 rounded-xl bg-muted/50 flex items-center gap-3">
+-            <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+-              crop.status === "healthy" ? "bg-success/15" : "bg-warning/15"
+-            }`}>
+-              {crop.status === "healthy" 
+-                ? <CheckCircle className="w-5 h-5 text-success" />
+-                : <AlertTriangle className="w-5 h-5 text-warning" />
+-              }
+-            </div>
+-            <div className="flex-1">
+-              <p className="text-sm font-semibold text-foreground">{crop.name}</p>
+-              <p className="text-xs text-muted-foreground">{crop.stage} ΓÇó ßÇ¢ßÇ¡ßÇÉßÇ║ßÇ₧ßÇ¡ßÇÖßÇ║ßÇ╕ßÇ¢ßÇößÇ║ {crop.daysLeft} ßÇ¢ßÇÇßÇ║</p>
+-            </div>
+-            <div className="text-right">
+-              <div className="flex items-center gap-1">
+-                <TrendingUp className="w-3 h-3 text-success" />
+-                <span className="text-sm font-bold text-foreground">{crop.health}%</span>
++        {crops.length > 0 ? (
++          crops.map((cropName, index) => {
++            // Temporary values (you can connect real data later)
++            const crop = {
++              name: cropName,
++              stage: "ΓÇö",
++              health: 80,
++              status: "healthy",
++              daysLeft: 0,
++            };
++
++            return (
++              <div
++                key={index}
++                className="p-3 rounded-xl bg-muted/50 flex items-center gap-3"
++              >
++                <div
++                  className={`w-10 h-10 rounded-xl flex items-center justify-center ${
++                    crop.status === "healthy"
++                      ? "bg-success/15"
++                      : "bg-warning/15"
++                  }`}
++                >
++                  {crop.status === "healthy" ? (
++                    <CheckCircle className="w-5 h-5 text-success" />
++                  ) : (
++                    <AlertTriangle className="w-5 h-5 text-warning" />
++                  )}
++                </div>
++
++                <div className="flex-1">
++                  <p className="text-sm font-semibold text-foreground">
++                    {crop.name}
++                  </p>
++
++                  <p className="text-xs text-muted-foreground">
++                    {crop.stage} ΓÇó ßÇ¢ßÇ¡ßÇÉßÇ║ßÇ₧ßÇ¡ßÇÖßÇ║ßÇ╕ßÇ¢ßÇößÇ║ {crop.daysLeft} ßÇ¢ßÇÇßÇ║
++                  </p>
++                </div>
++
++                <div className="text-right">
++                  <div className="flex items-center gap-1">
++                    <TrendingUp className="w-3 h-3 text-success" />
++                    <span className="text-sm font-bold text-foreground">
++                      {crop.health}%
++                    </span>
++                  </div>
++                  <span className="text-xs text-muted-foreground">
++                    ßÇÇßÇ╗ßÇößÇ║ßÇ╕ßÇÖßÇ¼ßÇ¢ßÇ▒ßÇ╕
++                  </span>
++                </div>
+               </div>
+-              <span className="text-xs text-muted-foreground">ßÇÇßÇ╗ßÇößÇ║ßÇ╕ßÇÖßÇ¼ßÇ¢ßÇ▒ßÇ╕</span>
+-            </div>
+-          </div>
+-        ))}
++            );
++          })
++        ) : (
++          <p className="text-sm text-muted-foreground">
++            ßÇ₧ßÇ«ßÇ╕ßÇößÇ╛ßÇ╢ßÇÆßÇ▒ßÇÉßÇ¼ ßÇÖßÇ¢ßÇ╛ßÇ¡ßÇòßÇ½
++          </p>
++        )}
+       </div>
+     </motion.div>
+   );
+ };
+ 
+-export default CropStatusCard;
++export default CropStatusCard;
+\ No newline at end of file
+diff --git "a/D:\\Sar-Chout-Yote\\grow-wise-ai-22\\src/index.css" "b/D:\\kmkoMinAi\\grow-wise-ai-22\\src/index.css"
+index 66a76be..a4f150e 100644
+--- "a/D:\\Sar-Chout-Yote\\grow-wise-ai-22\\src/index.css"
++++ "b/D:\\kmkoMinAi\\grow-wise-ai-22\\src/index.css"
+@@ -1,9 +1,9 @@
+-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+-
+ @tailwind base;
+ @tailwind components;
+ @tailwind utilities;
+ 
++@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
++
+ @layer base {
+   :root {
+     --background: 40 33% 96%;
+diff --git "a/D:\\Sar-Chout-Yote\\grow-wise-ai-22\\src/pages/Advisor.tsx" "b/D:\\kmkoMinAi\\grow-wise-ai-22\\src/pages/Advisor.tsx"
+index 182b7c5..5b0b002 100644
+--- "a/D:\\Sar-Chout-Yote\\grow-wise-ai-22\\src/pages/Advisor.tsx"
++++ "b/D:\\kmkoMinAi\\grow-wise-ai-22\\src/pages/Advisor.tsx"
+@@ -1,125 +1,161 @@
+-import { useState } from "react";
+-import { motion } from "framer-motion";
+-import { ArrowLeft, Send, Bot, User } from "lucide-react";
++import { useState, useEffect, useRef } from "react";
++import { motion, AnimatePresence } from "framer-motion";
++import { ArrowLeft, Send, Loader2, Bot, Lightbulb } from "lucide-react";
+ import { useNavigate } from "react-router-dom";
+ import { Input } from "@/components/ui/input";
++import { Button } from "@/components/ui/button";
+ import BottomNav from "@/components/BottomNav";
+-
+-interface Message {
+-  role: "user" | "bot";
+-  text: string;
+-}
++import Groq from "groq-sdk";
++import type { ChatCompletionMessageParam } from "groq-sdk/resources/chat/completions";
+ 
+ const suggestions = [
+-  "ßÇàßÇòßÇ½ßÇ╕ ßÇ¢ßÇ▒ßÇ¼ßÇéßÇ½ ßÇÇßÇ¼ßÇÇßÇ╜ßÇÜßÇ║ßÇößÇèßÇ║ßÇ╕",
+-  "ßÇÖßÇ╝ßÇ▒ßÇåßÇ«ßÇ£ßÇ╜ßÇ╛ßÇ¼ ßÇÉßÇ¡ßÇ»ßÇ╕ßÇÉßÇÇßÇ║ßÇíßÇ▒ßÇ¼ßÇäßÇ║ ßÇÿßÇÜßÇ║ßÇ£ßÇ¡ßÇ»ßÇ£ßÇ»ßÇòßÇ║ßÇ¢ßÇÖßÇ£ßÇ▓",
+-  "ßÇÖßÇ¡ßÇ»ßÇ╕ßÇ¢ßÇ¼ßÇ₧ßÇ« ßÇ₧ßÇ«ßÇ╕ßÇößÇ╛ßÇ╢ ßÇíßÇÇßÇ╝ßÇ╢ßÇòßÇ╝ßÇ»ßÇòßÇ½",
+-  "ßÇôßÇ¼ßÇÉßÇ║ßÇÖßÇ╝ßÇ▒ßÇ₧ßÇ╝ßÇçßÇ¼ ßÇíßÇ₧ßÇ»ßÇ╢ßÇ╕ßÇòßÇ╝ßÇ»ßÇößÇèßÇ║ßÇ╕",
++  "ßÇàßÇòßÇ½ßÇ╕ßÇüßÇäßÇ║ßÇ╕ßÇÇßÇ¡ßÇ» ßÇÿßÇÜßÇ║ßÇíßÇüßÇ╗ßÇ¡ßÇößÇ║ ßÇ¢ßÇ▒ßÇ£ßÇ▒ßÇ¼ßÇäßÇ║ßÇ╕ßÇ₧ßÇäßÇ╖ßÇ║ßÇ£ßÇ▓?",
++  "ßÇüßÇ¢ßÇÖßÇÉßÇ«ßÇíßÇÉßÇ╜ßÇÇßÇ║ ßÇíßÇÇßÇ▒ßÇ¼ßÇäßÇ║ßÇ╕ßÇåßÇ»ßÇ╢ßÇ╕ ßÇôßÇ¼ßÇÉßÇ║ßÇÖßÇ╝ßÇ▒ßÇ₧ßÇ╝ßÇçßÇ¼?",
++  "ßÇ¢ßÇ▒ßÇ¼ßÇéßÇ½ßÇÇßÇ¡ßÇ» ßÇ₧ßÇÿßÇ¼ßÇ¥ßÇößÇèßÇ║ßÇ╕ßÇûßÇ╝ßÇäßÇ╖ßÇ║ ßÇÿßÇÜßÇ║ßÇ£ßÇ¡ßÇ» ßÇÇßÇ¼ßÇÇßÇ╜ßÇÜßÇ║ßÇÖßÇ£ßÇ▓?",
+ ];
+ 
++const groq = new Groq({
++  apiKey: import.meta.env.VITE_GROQ_API_KEY,
++  dangerouslyAllowBrowser: true,
++});
++
+ const Advisor = () => {
+   const navigate = useNavigate();
+-  const [messages, setMessages] = useState<Message[]>([
+-    { role: "bot", text: "ßÇÖßÇäßÇ║ßÇ╣ßÇéßÇ£ßÇ¼ßÇòßÇ½! ßÇÇßÇ╗ßÇ╜ßÇößÇ║ßÇ»ßÇòßÇ║ßÇ₧ßÇèßÇ║ ßÇ₧ßÇäßÇ╖ßÇ║ßüÅ AI ßÇàßÇ¡ßÇ»ßÇÇßÇ║ßÇòßÇ╗ßÇ¡ßÇ»ßÇ╕ßÇ¢ßÇ▒ßÇ╕ ßÇíßÇÇßÇ╝ßÇ╢ßÇòßÇ▒ßÇ╕ ßÇûßÇ╝ßÇàßÇ║ßÇòßÇ½ßÇ₧ßÇèßÇ║ßüï ßÇÖßÇèßÇ║ßÇ₧ßÇèßÇ╖ßÇ║ßÇíßÇÇßÇ░ßÇíßÇèßÇ« ßÇ£ßÇ¡ßÇ»ßÇòßÇ½ßÇ₧ßÇ£ßÇ▓?" },
++  const scrollRef = useRef<HTMLDivElement>(null);
++
++  const [messages, setMessages] = useState<ChatCompletionMessageParam[]>([
++    {
++      role: "assistant",
++      content: "ßÇÖßÇäßÇ║ßÇ╣ßÇéßÇ£ßÇ¼ßÇòßÇ½! ßÇÇßÇ╗ßÇ╜ßÇößÇ║ßÇÉßÇ▒ßÇ¼ßÇ║ßÇÇ ßÇ₧ßÇäßÇ╖ßÇ║ßÇ¢ßÇ▓ßÇ╖ AI ßÇàßÇ¡ßÇ»ßÇÇßÇ║ßÇòßÇ╗ßÇ¡ßÇ»ßÇ╕ßÇ¢ßÇ▒ßÇ╕ ßÇíßÇÇßÇ╝ßÇ╢ßÇòßÇ▒ßÇ╕ßÇòßÇ½ßüï ≡ƒî╛",
++    },
+   ]);
+   const [input, setInput] = useState("");
++  const [isLoading, setIsLoading] = useState(false);
++
++  useEffect(() => {
++    if (scrollRef.current) {
++      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
++    }
++  }, [messages, isLoading]);
+ 
+-  const handleSend = (text?: string) => {
+-    const msg = text || input;
+-    if (!msg.trim()) return;
++  const handleSend = async (text?: string) => {
++    const msg = (text || input).trim();
++    if (!msg || isLoading) return;
+ 
+-    setMessages((prev) => [...prev, { role: "user", text: msg }]);
++    const userMessage: ChatCompletionMessageParam = { role: "user", content: msg };
++    setMessages((prev) => [...prev, userMessage]);
+     setInput("");
++    setIsLoading(true);
+ 
+-    // Simulated bot response
+-    setTimeout(() => {
+-      setMessages((prev) => [
+-        ...prev,
+-        {
+-          role: "bot",
+-          text: `"${msg}" ßÇíßÇÇßÇ╝ßÇ▒ßÇ¼ßÇäßÇ║ßÇ╕ ßÇÇßÇ▒ßÇ¼ßÇäßÇ║ßÇ╕ßÇ₧ßÇ▒ßÇ¼ ßÇÖßÇ▒ßÇ╕ßÇüßÇ╜ßÇößÇ║ßÇ╕ßÇòßÇ½ßüï ßÇ₧ßÇäßÇ╖ßÇ║ßÇÆßÇ▒ßÇ₧ ßÇ¢ßÇ¼ßÇ₧ßÇ«ßÇÑßÇÉßÇ» ßÇíßÇüßÇ╝ßÇ▒ßÇíßÇößÇ▒ßÇíßÇ¢ ßÇíßÇÇßÇ╝ßÇ╢ßÇòßÇ╝ßÇ»ßÇüßÇ╗ßÇÇßÇ║ßÇÖßÇ╗ßÇ¼ßÇ╕ ßÇòßÇ▒ßÇ╕ßÇòßÇ½ßÇÖßÇèßÇ║ßüï ßÇæßÇòßÇ║ßÇÖßÇ╢ ßÇíßÇ₧ßÇ▒ßÇ╕ßÇàßÇ¡ßÇÉßÇ║ ßÇÖßÇ▒ßÇ╕ßÇößÇ¡ßÇ»ßÇäßÇ║ßÇòßÇ½ßÇ₧ßÇèßÇ║ßüï`,
+-        },
+-      ]);
+-    }, 1000);
++    try {
++      const completion = await groq.chat.completions.create({
++        model: "llama-3.3-70b-versatile",
++        messages: [
++          { role: "system", content: "You are a concise agricultural assistant in Burmese." },
++          ...messages,
++          userMessage
++        ],
++      });
++      const response = completion.choices[0]?.message?.content || "ßÇíßÇûßÇ╝ßÇ▒ßÇÖßÇ¢ßÇ¢ßÇ╛ßÇ¡ßÇòßÇ½ßüï";
++      setMessages((prev) => [...prev, { role: "assistant", content: response }]);
++    } catch (error) {
++      console.error(error);
++    } finally {
++      setIsLoading(false);
++    }
+   };
+ 
+   return (
+-    <div className="min-h-screen bg-background pb-24 flex flex-col">
+-      <div className="gradient-hero px-5 pt-12 pb-6">
++    <div className="flex flex-col h-[100dvh] bg-background overflow-hidden relative">
++      
++      {/* 1. HEADER */}
++      <div className="gradient-hero px-5 pt-10 pb-4 shrink-0 shadow-md z-10">
+         <div className="flex items-center gap-3">
+           <button onClick={() => navigate("/")} className="text-primary-foreground">
+             <ArrowLeft className="w-5 h-5" />
+           </button>
+-          <h1 className="text-xl font-bold text-primary-foreground">AI ßÇíßÇÇßÇ╝ßÇ╢ßÇòßÇ▒ßÇ╕</h1>
++          <div className="flex items-center gap-2">
++            <Bot className="w-6 h-6 text-primary-foreground" />
++            <h1 className="text-lg font-bold text-primary-foreground">AI ßÇíßÇÇßÇ╝ßÇ╢ßÇòßÇ▒ßÇ╕</h1>
++          </div>
+         </div>
+       </div>
+ 
+-      <div className="flex-1 px-5 mt-4 space-y-3 overflow-y-auto">
+-        {messages.map((msg, i) => (
+-          <motion.div
+-            key={i}
+-            initial={{ opacity: 0, y: 5 }}
+-            animate={{ opacity: 1, y: 0 }}
+-            className={`flex gap-2 ${msg.role === "user" ? "justify-end" : "justify-start"}`}
+-          >
+-            {msg.role === "bot" && (
+-              <div className="w-7 h-7 rounded-full gradient-hero flex items-center justify-center flex-shrink-0 mt-1">
+-                <Bot className="w-3.5 h-3.5 text-primary-foreground" />
+-              </div>
+-            )}
+-            <div
+-              className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm ${
+-                msg.role === "user"
+-                  ? "gradient-hero text-primary-foreground rounded-br-md"
+-                  : "bg-card text-foreground border border-border rounded-bl-md"
+-              }`}
++      {/* 2. SCROLLABLE CHAT AREA */}
++      <div
++        ref={scrollRef}
++        className="flex-1 overflow-y-auto px-5 py-4 space-y-4 bg-slate-50/50"
++      >
++        <AnimatePresence initial={false}>
++          {messages.map((msg, i) => (
++            <motion.div
++              key={i}
++              initial={{ opacity: 0, y: 10 }}
++              animate={{ opacity: 1, y: 0 }}
++              className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
+             >
+-              {msg.text}
+-            </div>
+-            {msg.role === "user" && (
+-              <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center flex-shrink-0 mt-1">
+-                <User className="w-3.5 h-3.5 text-muted-foreground" />
+-              </div>
+-            )}
+-          </motion.div>
+-        ))}
+-
+-        {messages.length <= 1 && (
+-          <div className="flex flex-wrap gap-2 mt-4">
+-            {suggestions.map((s) => (
+-              <button
+-                key={s}
+-                onClick={() => handleSend(s)}
+-                className="text-xs bg-accent text-accent-foreground px-3 py-1.5 rounded-full hover:bg-accent/80 transition-colors"
++              <div className={`max-w-[85%] p-3 rounded-2xl text-sm shadow-sm ${
++                  msg.role === "user" ? "gradient-hero text-primary-foreground rounded-br-none" : "bg-white border text-foreground rounded-bl-none"
++                }`}
+               >
+-                {s}
+-              </button>
+-            ))}
+-          </div>
++                {msg.content}
++              </div>
++            </motion.div>
++          ))}
++        </AnimatePresence>
++        {isLoading && (
++           <div className="flex justify-start">
++             <div className="bg-white border p-3 rounded-2xl">
++                <Loader2 className="w-5 h-5 animate-spin text-primary" />
++             </div>
++           </div>
+         )}
+       </div>
+ 
+-      <div className="px-5 pb-20 pt-3">
++      {/* 3. INPUT AREA (Positioned above Taskbar) */}
++      {/* Added pb-20 to ensure it clears the BottomNav height */}
++      <div className="shrink-0 bg-white border-t px-4 pt-4 pb-20 shadow-[0_-4px_10px_rgba(0,0,0,0.05)] z-20">
++        
++        {/* Horizontal Suggestion Chips */}
++        <div className="flex gap-2 overflow-x-auto pb-3 no-scrollbar">
++          {suggestions.map((s) => (
++            <button
++              key={s}
++              onClick={() => handleSend(s)}
++              className="whitespace-nowrap text-[10px] px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-slate-600 hover:bg-primary hover:text-white transition-colors"
++            >
++              <Lightbulb className="w-3 h-3 inline mr-1" />
++              {s}
++            </button>
++          ))}
++        </div>
++
++        {/* The Question Box */}
+         <div className="flex gap-2">
+           <Input
+             value={input}
+             onChange={(e) => setInput(e.target.value)}
+-            placeholder="ßÇÖßÇ▒ßÇ╕ßÇüßÇ╜ßÇößÇ║ßÇ╕ßÇÖßÇ▒ßÇ╕ßÇ¢ßÇößÇ║..."
+-            className="bg-card"
+             onKeyDown={(e) => e.key === "Enter" && handleSend()}
++            placeholder="ßÇÖßÇ▒ßÇ╕ßÇüßÇ╜ßÇößÇ║ßÇ╕ßÇÖßÇ▒ßÇ╕ßÇòßÇ½..."
++            className="flex-1 bg-slate-50 border-slate-200 h-12 rounded-xl focus-visible:ring-primary shadow-inner"
++            disabled={isLoading}
+           />
+-          <button
++          <Button
+             onClick={() => handleSend()}
+-            className="w-10 h-10 rounded-xl gradient-hero flex items-center justify-center flex-shrink-0"
++            disabled={isLoading || !input.trim()}
++            className="gradient-hero text-primary-foreground h-12 w-12 rounded-xl shrink-0 shadow-lg"
+           >
+-            <Send className="w-4 h-4 text-primary-foreground" />
+-          </button>
++            <Send className="w-5 h-5" />
++          </Button>
+         </div>
+       </div>
+ 
+-      <BottomNav />
++      {/* 4. TASK BAR (BottomNav) */}
++      <div className="fixed bottom-0 left-0 right-0 z-50">
++        <BottomNav />
++      </div>
+     </div>
+   );
+ };
+ 
+-export default Advisor;
++export default Advisor;
+\ No newline at end of file
+diff --git "a/D:\\Sar-Chout-Yote\\grow-wise-ai-22\\src/pages/Crops.tsx" "b/D:\\kmkoMinAi\\grow-wise-ai-22\\src/pages/Crops.tsx"
+index 544c661..a822f73 100644
+--- "a/D:\\Sar-Chout-Yote\\grow-wise-ai-22\\src/pages/Crops.tsx"
++++ "b/D:\\kmkoMinAi\\grow-wise-ai-22\\src/pages/Crops.tsx"
+@@ -1,87 +1,183 @@
+-import { motion } from "framer-motion";
+-import { ArrowLeft, Plus, Sprout, TrendingUp, Droplets } from "lucide-react";
++import { useState, useEffect } from "react";
++import { motion, AnimatePresence } from "framer-motion";
++import { ArrowLeft, Search, Sprout, TrendingUp, Droplets, CloudSun, Loader2 } from "lucide-react";
+ import { useNavigate } from "react-router-dom";
+ import BottomNav from "@/components/BottomNav";
+ 
+-const crops = [
+-  { name: "ßÇàßÇòßÇ½ßÇ╕", stage: "ßÇòßÇ╜ßÇäßÇ╖ßÇ║ßÇüßÇ╗ßÇ¡ßÇößÇ║", health: 92, water: "ßÇÇßÇ▒ßÇ¼ßÇäßÇ║ßÇ╕", icon: "≡ƒî╛", daysLeft: 45 },
+-  { name: "ßÇòßÇ▓ßÇÉßÇ«ßÇàßÇ¡ßÇÖßÇ║ßÇ╕", stage: "ßÇíßÇòßÇäßÇ║ßÇÇßÇ╝ßÇ«ßÇ╕ßÇüßÇ╗ßÇ¡ßÇößÇ║", health: 85, water: "ßÇíßÇ£ßÇÜßÇ║ßÇíßÇ£ßÇÉßÇ║", icon: "≡ƒî┐", daysLeft: 60 },
+-  { name: "ßÇüßÇ╗ßÇèßÇ║ßÇÖßÇ╗ßÇ╛ßÇäßÇ║", stage: "ßÇàßÇ¡ßÇ»ßÇÇßÇ║ßÇòßÇ╗ßÇ¡ßÇ»ßÇ╕ßÇà", health: 78, water: "ßÇÇßÇ▒ßÇ¼ßÇäßÇ║ßÇ╕", icon: "≡ƒî▒", daysLeft: 90 },
+-  { name: "ßÇößÇ╛ßÇÖßÇ║ßÇ╕", stage: "ßÇ¢ßÇ¡ßÇÉßÇ║ßÇ₧ßÇ¡ßÇÖßÇ║ßÇ╕ßÇüßÇ╗ßÇ¡ßÇößÇ║", health: 95, water: "ßÇößÇèßÇ║ßÇ╕", icon: "≡ƒî╗", daysLeft: 10 },
+-];
+-
+ const Crops = () => {
+   const navigate = useNavigate();
++  const [crops, setCrops] = useState([]);
++  const [searchQuery, setSearchQuery] = useState("");
++  const [weather] = useState({ temp: 34, condition: "Sunny" }); // Mock weather
++  const [isLoading, setIsLoading] = useState(true);
++
++  // 1. Logic to calculate dynamic stats based on specific crop needs
++  const calculateCropStats = (crop) => {
++    let healthImpact = 0;
++    let waterNeeds = "ßÇ£ßÇ»ßÇ╢ßÇ£ßÇ▒ßÇ¼ßÇÇßÇ║";
++    
++    // Dynamic Health Logic: Heat sensitive vs Heat tolerant
++    if (weather.temp > 33) {
++      if (["ßÇàßÇòßÇ½ßÇ╕", "ßÇíßÇ¼ßÇ£ßÇ░ßÇ╕", "ßÇÇßÇ╝ßÇÇßÇ║ßÇ₧ßÇ╜ßÇößÇ║"].includes(crop.name)) {
++        healthImpact = -8; // Heat sensitive crops lose health
++        waterNeeds = "ßÇ¢ßÇ▒ßÇ£ßÇ▒ßÇ¼ßÇäßÇ║ßÇ╕ßÇ¢ßÇößÇ║ßÇ£ßÇ¡ßÇ»";
++      } else if (["ßÇößÇ╛ßÇÖßÇ║ßÇ╕", "ßÇößÇ▒ßÇÇßÇ╝ßÇ¼", "ßÇ¥ßÇ½"].includes(crop.name)) {
++        healthImpact = +3; // Heat tolerant crops thrive
++        waterNeeds = "ßÇòßÇ»ßÇ╢ßÇÖßÇ╛ßÇößÇ║";
++      }
++    }
++
++    const dynamicHealth = Math.min(100, Math.max(0, crop.baseHealth + healthImpact));
++    const daysRemaining = Math.max(0, crop.totalDuration - crop.daysPassed);
++
++    return { 
++      ...crop, 
++      health: dynamicHealth, 
++      daysLeft: daysRemaining,
++      waterStatus: waterNeeds 
++    };
++  };
++
++  useEffect(() => {
++    const fetchCrops = async () => {
++      try {
++        setIsLoading(true);
++        // Simulate API loading
++        await new Promise((resolve) => setTimeout(resolve, 800));
++
++        const savedCrops = [
++          { id: 1, name: "ßÇàßÇòßÇ½ßÇ╕", stage: "ßÇòßÇ╜ßÇäßÇ╖ßÇ║ßÇüßÇ╗ßÇ¡ßÇößÇ║", baseHealth: 90, icon: "≡ƒî╛", totalDuration: 120, daysPassed: 75 },
++          { id: 2, name: "ßÇößÇ╛ßÇÖßÇ║ßÇ╕", stage: "ßÇ¢ßÇ¡ßÇÉßÇ║ßÇ₧ßÇ¡ßÇÖßÇ║ßÇ╕ßÇüßÇ╗ßÇ¡ßÇößÇ║", baseHealth: 95, icon: "≡ƒî╗", totalDuration: 90, daysPassed: 85 },
++          { id: 3, name: "ßÇòßÇ▓ßÇàßÇäßÇ║ßÇ╕ßÇäßÇ»ßÇ╢", stage: "ßÇíßÇ₧ßÇ«ßÇ╕ßÇæßÇ╜ßÇÇßÇ║ßÇüßÇ╗ßÇ¡ßÇößÇ║", baseHealth: 85, icon: "≡ƒ½ÿ", totalDuration: 150, daysPassed: 130 },
++          { id: 4, name: "ßÇäßÇ¢ßÇ»ßÇÉßÇ║", stage: "ßÇÇßÇ╝ßÇ«ßÇ╕ßÇæßÇ╜ßÇ¼ßÇ╕ßÇüßÇ╗ßÇ¡ßÇößÇ║", baseHealth: 72, icon: "≡ƒî╢∩╕Å", totalDuration: 100, daysPassed: 40 },
++          { id: 5, name: "ßÇòßÇ╝ßÇ▒ßÇ¼ßÇäßÇ║ßÇ╕", stage: "ßÇûßÇ░ßÇ╕ßÇüßÇ╗ßÇ¡ßÇößÇ║", baseHealth: 88, icon: "≡ƒî╜", totalDuration: 110, daysPassed: 95 },
++          { id: 6, name: "ßÇÖßÇ╝ßÇ▒ßÇòßÇ▓", stage: "ßÇÑßÇüßÇ╗ßÇüßÇ╗ßÇ¡ßÇößÇ║", baseHealth: 92, icon: "≡ƒÑ£", totalDuration: 100, daysPassed: 75 },
++          { id: 7, name: "ßÇÇßÇ╝ßÇÇßÇ║ßÇ₧ßÇ╜ßÇößÇ║", stage: "ßÇÑßÇÇßÇ╝ßÇ«ßÇ╕ßÇæßÇ╜ßÇ¼ßÇ╕ßÇüßÇ╗ßÇ¡ßÇößÇ║", baseHealth: 65, icon: "≡ƒºà", totalDuration: 90, daysPassed: 78 },
++          { id: 8, name: "ßÇößÇ▒ßÇÇßÇ╝ßÇ¼", stage: "ßÇòßÇ╜ßÇäßÇ╖ßÇ║ßÇüßÇ╗ßÇ¡ßÇößÇ║", baseHealth: 96, icon: "≡ƒî╗", totalDuration: 100, daysPassed: 90 },
++          { id: 9, name: "ßÇ¥ßÇ½", stage: "ßÇ₧ßÇ«ßÇ╕ßÇòßÇ╜ßÇäßÇ╖ßÇ║ßÇüßÇ╗ßÇ¡ßÇößÇ║", baseHealth: 82, icon: "Γÿü∩╕Å", totalDuration: 180, daysPassed: 140 },
++          { id: 10, name: "ßÇíßÇ¼ßÇ£ßÇ░ßÇ╕", stage: "ßÇòßÇ╗ßÇ¡ßÇ»ßÇ╕ßÇòßÇäßÇ║ßÇíßÇåßÇäßÇ╖ßÇ║", baseHealth: 85, icon: "≡ƒÑö", totalDuration: 90, daysPassed: 30 },
++        ];
++
++        const dynamicCrops = savedCrops.map(crop => calculateCropStats(crop));
++        setCrops(dynamicCrops);
++      } catch (error) {
++        console.error(error);
++      } finally {
++        setIsLoading(false);
++      }
++    };
++
++    fetchCrops();
++  }, [weather]);
++
++  // Filtering logic for the search bar
++  const filteredCrops = crops.filter(crop => 
++    crop.name.toLowerCase().includes(searchQuery.toLowerCase())
++  );
+ 
+   return (
+     <div className="min-h-screen bg-background pb-24">
+-      <div className="gradient-hero px-5 pt-12 pb-6">
+-        <div className="flex items-center justify-between">
++      {/* Header & Search */}
++      <div className="gradient-hero px-5 pt-12 pb-6 rounded-b-[32px]">
++        <div className="flex items-center justify-between mb-6">
+           <div className="flex items-center gap-3">
+-            <button onClick={() => navigate("/")} className="text-primary-foreground">
++            <button onClick={() => navigate("/")} className="p-2 bg-white/10 rounded-xl text-primary-foreground">
+               <ArrowLeft className="w-5 h-5" />
+             </button>
+-            <h1 className="text-xl font-bold text-primary-foreground">ßÇ₧ßÇ«ßÇ╕ßÇößÇ╛ßÇ╢ ßÇàßÇ«ßÇÖßÇ╢ßÇüßÇößÇ╖ßÇ║ßÇüßÇ╜ßÇ▓ßÇÖßÇ╛ßÇ»</h1>
++            <h1 className="text-xl font-bold text-primary-foreground">ßÇ₧ßÇ«ßÇ╕ßÇößÇ╛ßÇ╢ ßÇíßÇüßÇ╝ßÇ▒ßÇíßÇößÇ▒</h1>
++          </div>
++          <div className="flex items-center gap-2 bg-white/20 px-3 py-1.5 rounded-full text-primary-foreground text-sm backdrop-blur-md">
++             <CloudSun className="w-4 h-4" />
++             <span>{weather.temp}┬░C</span>
+           </div>
+-          <button className="w-9 h-9 rounded-xl bg-primary-foreground/20 flex items-center justify-center">
+-            <Plus className="w-5 h-5 text-primary-foreground" />
+-          </button>
+         </div>
+-      </div>
+ 
+-      <div className="px-5 mt-5 space-y-4">
+-        {crops.map((crop, i) => (
+-          <motion.div
+-            key={crop.name}
+-            initial={{ opacity: 0, y: 10 }}
+-            animate={{ opacity: 1, y: 0 }}
+-            transition={{ delay: i * 0.1 }}
+-            className="bg-card rounded-2xl p-4 shadow-card border border-border"
+-          >
+-            <div className="flex items-start gap-3">
+-              <div className="text-3xl">{crop.icon}</div>
+-              <div className="flex-1">
+-                <div className="flex items-center justify-between">
+-                  <h3 className="font-semibold text-foreground">{crop.name}</h3>
+-                  <span className="text-xs px-2 py-0.5 rounded-full bg-accent text-accent-foreground">
+-                    {crop.stage}
+-                  </span>
+-                </div>
++        <div className="relative">
++          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/60" />
++          <input 
++            type="text"
++            placeholder="ßÇ₧ßÇ«ßÇ╕ßÇößÇ╛ßÇ╢ßÇíßÇÖßÇèßÇ║ ßÇ¢ßÇ╛ßÇ¼ßÇûßÇ╜ßÇ▒ßÇ¢ßÇößÇ║..."
++            className="w-full bg-white/10 border border-white/20 rounded-2xl py-3 pl-11 pr-4 text-white placeholder:text-white/50 focus:outline-none focus:ring-2 focus:ring-white/30"
++            value={searchQuery}
++            onChange={(e) => setSearchQuery(e.target.value)}
++          />
++        </div>
++      </div>
+ 
+-                <div className="mt-3 space-y-2">
+-                  <div className="flex items-center gap-2">
+-                    <TrendingUp className="w-3.5 h-3.5 text-primary" />
+-                    <span className="text-xs text-muted-foreground">ßÇÇßÇ╗ßÇößÇ║ßÇ╕ßÇÖßÇ¼ßÇ¢ßÇ▒ßÇ╕</span>
+-                    <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
+-                      <div
+-                        className="h-full rounded-full gradient-hero"
+-                        style={{ width: `${crop.health}%` }}
+-                      />
+-                    </div>
+-                    <span className="text-xs font-medium text-foreground">{crop.health}%</span>
++      <div className="px-5 mt-6 space-y-4">
++        {isLoading ? (
++          <div className="flex flex-col items-center justify-center py-20 gap-3">
++            <Loader2 className="animate-spin text-primary w-8 h-8" />
++            <p className="text-sm text-muted-foreground">ßÇÆßÇ▒ßÇÉßÇ¼ßÇÖßÇ╗ßÇ¼ßÇ╕ ßÇ¢ßÇÜßÇ░ßÇößÇ▒ßÇ₧ßÇèßÇ║...</p>
++          </div>
++        ) : (
++          <AnimatePresence mode="popLayout">
++            {filteredCrops.map((crop) => (
++              <motion.div
++                key={crop.id}
++                layout
++                initial={{ opacity: 0, scale: 0.9 }}
++                animate={{ opacity: 1, scale: 1 }}
++                exit={{ opacity: 0, scale: 0.9 }}
++                className="bg-card rounded-3xl p-5 shadow-sm border border-border"
++              >
++                <div className="flex items-start gap-4">
++                  <div className="text-4xl bg-muted/50 w-14 h-14 flex items-center justify-center rounded-2xl shadow-inner">
++                    {crop.icon}
+                   </div>
++                  
++                  <div className="flex-1">
++                    <div className="flex justify-between items-center mb-3">
++                      <h3 className="font-bold text-lg text-foreground">{crop.name}</h3>
++                      <span className="text-[10px] uppercase tracking-tighter bg-primary/10 text-primary px-2.5 py-1 rounded-lg font-bold">
++                        {crop.stage}
++                      </span>
++                    </div>
+ 
+-                  <div className="flex items-center gap-2">
+-                    <Droplets className="w-3.5 h-3.5 text-info" />
+-                    <span className="text-xs text-muted-foreground">ßÇ¢ßÇ▒</span>
+-                    <span className="text-xs font-medium text-foreground ml-auto">{crop.water}</span>
+-                  </div>
++                    <div className="space-y-4">
++                      {/* Dynamic Health Bar */}
++                      <div>
++                        <div className="flex justify-between text-[11px] mb-1.5">
++                          <span className="text-muted-foreground flex items-center gap-1">
++                            <TrendingUp className="w-3 h-3 text-green-500" /> ßÇÇßÇ╗ßÇößÇ║ßÇ╕ßÇÖßÇ¼ßÇ¢ßÇ▒ßÇ╕
++                          </span>
++                          <span className="font-bold">{crop.health}%</span>
++                        </div>
++                        <div className="h-1.5 bg-muted rounded-full overflow-hidden">
++                          <motion.div 
++                            initial={{ width: 0 }}
++                            animate={{ width: `${crop.health}%` }}
++                            transition={{ duration: 1, ease: "easeOut" }}
++                            className={`h-full ${
++                                crop.health < 70 ? 'bg-red-500' : 
++                                crop.health < 85 ? 'bg-orange-500' : 
++                                'bg-green-500'
++                            }`}
++                          />
++                        </div>
++                      </div>
+ 
+-                  <div className="flex items-center gap-2">
+-                    <Sprout className="w-3.5 h-3.5 text-secondary" />
+-                    <span className="text-xs text-muted-foreground">ßÇ¢ßÇ¡ßÇÉßÇ║ßÇ₧ßÇ¡ßÇÖßÇ║ßÇ╕ßÇ¢ßÇößÇ║</span>
+-                    <span className="text-xs font-medium text-foreground ml-auto">{crop.daysLeft} ßÇ¢ßÇÇßÇ║</span>
++                      <div className="flex justify-between items-center pt-3 border-t border-dashed border-border/60">
++                         <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
++                            <Droplets className={`w-3.5 h-3.5 ${crop.waterStatus === "ßÇ£ßÇ»ßÇ╢ßÇ£ßÇ▒ßÇ¼ßÇÇßÇ║" ? "text-blue-500" : "text-red-400"}`} />
++                            <span>{crop.waterStatus}</span>
++                         </div>
++                         <div className="flex items-center gap-1.5 text-xs font-bold text-primary">
++                            <Sprout className="w-3.5 h-3.5" />
++                            <span>ßÇ¢ßÇ¡ßÇÉßÇ║ßÇ₧ßÇ¡ßÇÖßÇ║ßÇ╕ßÇ¢ßÇößÇ║ {crop.daysLeft} ßÇ¢ßÇÇßÇ║</span>
++                         </div>
++                      </div>
++                    </div>
+                   </div>
+                 </div>
+-              </div>
+-            </div>
+-          </motion.div>
+-        ))}
++              </motion.div>
++            ))}
++          </AnimatePresence>
++        )}
+       </div>
+-
+       <BottomNav />
+     </div>
+   );
+ };
+ 
+-export default Crops;
++export default Crops;
+\ No newline at end of file
+diff --git "a/D:\\Sar-Chout-Yote\\grow-wise-ai-22\\src/pages/Index.tsx" "b/D:\\kmkoMinAi\\grow-wise-ai-22\\src/pages/Index.tsx"
+index d6c3dd6..dad4cb8 100644
+--- "a/D:\\Sar-Chout-Yote\\grow-wise-ai-22\\src/pages/Index.tsx"
++++ "b/D:\\kmkoMinAi\\grow-wise-ai-22\\src/pages/Index.tsx"
+@@ -1,5 +1,8 @@
+ import { motion } from "framer-motion";
+ import { MapPin, Bell } from "lucide-react";
++import { useEffect, useState } from "react";
++import { supabase } from "@/integrations/supabase/client";
++import CropInput from "@/components/CropInput";
+ import WeatherCard from "@/components/WeatherCard";
+ import SoilHealthCard from "@/components/SoilHealthCard";
+ import CropStatusCard from "@/components/CropStatusCard";
+@@ -10,6 +13,52 @@ import BottomNav from "@/components/BottomNav";
+ import heroFarm from "@/assets/hero-farm.jpg";
+ 
+ const Index = () => {
++  const [location, setLocation] = useState("Loading...");
++  const [crops, setCrops] = useState<string[]>([]); // Γ£à FIXED (moved here)
++  useEffect(() => {
++    const saveCrops = async () => {
++      const { error } = await supabase
++        .from("profiles")
++        .update({ primary_crops: crops })
++        .eq("user_id", user.id);
++    
++      if (error) console.error(error);
++    };
++    const fetchProfile = async () => {
++      try {
++        const {
++          data: { user },
++        } = await supabase.auth.getUser();
++
++        if (!user) return;
++
++        const { data, error } = await supabase
++          .from("profiles")
++          .select("farm_location, primary_crops") // Γ£à include crops
++          .eq("user_id", user.id)
++          .single();
++
++        if (error) {
++          console.error(error);
++          return;
++        }
++
++        if (data?.farm_location) {
++          setLocation(data.farm_location);
++        }
++
++        if (data?.primary_crops) {
++          setCrops(data.primary_crops);
++        }
++      } catch (err) {
++        console.error(err);
++      }
++    };
++
++    fetchProfile();
++  }, []);
++  
++
+   return (
+     <div className="min-h-screen bg-background pb-24">
+       {/* Header */}
+@@ -18,6 +67,7 @@ const Index = () => {
+           <img src={heroFarm} alt="Farmland" className="w-full h-full object-cover" />
+           <div className="absolute inset-0 bg-gradient-to-b from-foreground/60 via-foreground/40 to-background" />
+         </div>
++
+         <div className="relative px-5 pt-12 pb-8">
+           <motion.div
+             initial={{ opacity: 0, y: -10 }}
+@@ -25,12 +75,16 @@ const Index = () => {
+             className="flex items-center justify-between mb-6"
+           >
+             <div>
+-              <h1 className="text-2xl font-bold text-primary-foreground">ßÇÖßÇäßÇ║ßÇ╣ßÇéßÇ£ßÇ¼ßÇòßÇ½ ≡ƒî╛</h1>
++              <h1 className="text-2xl font-bold text-primary-foreground">
++                ßÇÖßÇäßÇ║ßÇ╣ßÇéßÇ£ßÇ¼ßÇòßÇ½ ≡ƒî╛
++              </h1>
++
+               <div className="flex items-center gap-1 text-primary-foreground/80 text-sm mt-0.5">
+                 <MapPin className="w-3.5 h-3.5" />
+-                <span>ßÇÖßÇößÇ╣ßÇÉßÇ£ßÇ▒ßÇ╕, ßÇÖßÇ╝ßÇößÇ║ßÇÖßÇ¼</span>
++                <span>{location}</span>
+               </div>
+             </div>
++
+             <button className="w-10 h-10 rounded-xl bg-primary-foreground/20 backdrop-blur flex items-center justify-center">
+               <Bell className="w-5 h-5 text-primary-foreground" />
+             </button>
+@@ -39,22 +93,16 @@ const Index = () => {
+       </div>
+ 
+       <div className="px-5 -mt-2 space-y-5">
+-        {/* Alerts */}
+         <AlertsBanner />
+-
+-        {/* Weather */}
+         <WeatherCard />
+ 
+-        {/* Grid for Soil & Crops */}
+         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+           <SoilHealthCard />
+-          <CropStatusCard />
++          <CropInput crops={crops} setCrops={setCrops} />
++          <CropStatusCard crops={crops} />
+         </div>
+ 
+-        {/* Pest Detection */}
+         <PestDetectionCard />
+-
+-        {/* AI Advisory */}
+         <AIAdvisoryCard />
+       </div>
+ 
+@@ -63,4 +111,4 @@ const Index = () => {
+   );
+ };
+ 
+-export default Index;
++export default Index;
+\ No newline at end of file
+diff --git "a/D:\\Sar-Chout-Yote\\grow-wise-ai-22\\src/pages/Scan.tsx" "b/D:\\kmkoMinAi\\grow-wise-ai-22\\src/pages/Scan.tsx"
+index c96ec45..1cc528d 100644
+--- "a/D:\\Sar-Chout-Yote\\grow-wise-ai-22\\src/pages/Scan.tsx"
++++ "b/D:\\kmkoMinAi\\grow-wise-ai-22\\src/pages/Scan.tsx"
+@@ -1,21 +1,9 @@
+-import { useState, useRef } from "react";
+-import { motion, AnimatePresence } from "framer-motion";
+-import { ArrowLeft, Camera, Upload, History, AlertTriangle, CheckCircle, Loader2, Info } from "lucide-react";
++import { useState } from "react";
++import { motion } from "framer-motion";
++import { ArrowLeft, Camera, Upload, History, AlertTriangle, CheckCircle } from "lucide-react";
+ import { useNavigate } from "react-router-dom";
+ import { Button } from "@/components/ui/button";
+ import BottomNav from "@/components/BottomNav";
+-import { useToast } from "@/hooks/use-toast";
+-
+-interface PredictionResult {
+-  disease: string;
+-  affected_crop: string;
+-  confidence: number;
+-  status: string;
+-  symptoms: string;
+-  solution: string;
+-  prevention: string;
+-  severity: string;
+-}
+ 
+ const scanHistory = [
+   { date: "ßüéßüÇßüéßüå ßÇÖßÇÉßÇ║ ßüéßüà", crop: "ßÇàßÇòßÇ½ßÇ╕", result: "ßÇ¢ßÇ╜ßÇÇßÇ║ßÇèßÇ╛ßÇ¡ßÇ»ßÇ╕ ßÇ¢ßÇ▒ßÇ¼ßÇéßÇ½", severity: "high", confidence: 94 },
+@@ -25,67 +13,7 @@ const scanHistory = [
+ 
+ const Scan = () => {
+   const navigate = useNavigate();
+-  const { toast } = useToast();
+-  const fileInputRef = useRef<HTMLInputElement>(null);
+-  const fileUploadRef = useRef<HTMLInputElement>(null);
+-  
+   const [activeTab, setActiveTab] = useState<"scan" | "history">("scan");
+-  const [isUploading, setIsUploading] = useState(false);
+-  const [result, setResult] = useState<PredictionResult | null>(null);
+-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+-
+-  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+-    const file = event.target.files?.[0];
+-    if (file) {
+-      processFile(file);
+-    }
+-  };
+-
+-  const processFile = async (file: File) => {
+-    // Show preview
+-    const objectUrl = URL.createObjectURL(file);
+-    setPreviewUrl(objectUrl);
+-    setResult(null);
+-    setIsUploading(true);
+-
+-    const formData = new FormData();
+-    formData.append("file", file);
+-
+-    try {
+-      const response = await fetch("/api/predict", {
+-        method: "POST",
+-        body: formData,
+-      });
+-
+-      if (!response.ok) {
+-        throw new Error("Prediction failed");
+-      }
+-
+-      const data = await response.json();
+-      setResult(data);
+-      toast({
+-        title: "ßÇàßÇàßÇ║ßÇåßÇ▒ßÇ╕ßÇÖßÇ╛ßÇ» ßÇòßÇ╝ßÇ«ßÇ╕ßÇåßÇ»ßÇ╢ßÇ╕ßÇòßÇ½ßÇòßÇ╝ßÇ«",
+-        description: `${data.disease} ßÇûßÇ╝ßÇàßÇ║ßÇößÇ¡ßÇ»ßÇäßÇ║ßÇüßÇ╝ßÇ▒ßÇ¢ßÇ╛ßÇ¡ßÇòßÇ½ßÇ₧ßÇèßÇ║ßüï`,
+-      });
+-    } catch (error) {
+-      console.error("Error predicting:", error);
+-      toast({
+-        variant: "destructive",
+-        title: "ßÇíßÇÖßÇ╛ßÇ¼ßÇ╕ßÇíßÇÜßÇ╜ßÇäßÇ║ßÇ╕",
+-        description: "AI ßÇàßÇ¼ßÇùßÇ¼ßÇößÇ╛ßÇäßÇ╖ßÇ║ ßÇüßÇ╗ßÇ¡ßÇÉßÇ║ßÇåßÇÇßÇ║ßüìßÇÖßÇ¢ßÇòßÇ½ßüï backend ßÇíßÇûßÇ╜ßÇäßÇ╖ßÇ║ßÇíßÇòßÇ¡ßÇÉßÇ║ ßÇòßÇ╝ßÇößÇ║ßÇàßÇàßÇ║ßÇòßÇ½ßüï",
+-      });
+-    } finally {
+-      setIsUploading(false);
+-    }
+-  };
+-
+-  const triggerUpload = () => {
+-    fileInputRef.current?.click();
+-  };
+-
+-  const triggerGallery = () => {
+-    fileUploadRef.current?.click();
+-  };
+ 
+   return (
+     <div className="min-h-screen bg-background pb-24">
+@@ -121,135 +49,32 @@ const Scan = () => {
+ 
+         {activeTab === "scan" ? (
+           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
+-            <input 
+-              type="file" 
+-              accept="image/*" 
+-              capture="environment"
+-              className="hidden" 
+-              ref={fileInputRef}
+-              onChange={handleFileSelect}
+-            />
+-            <input 
+-              type="file" 
+-              accept="image/*" 
+-              className="hidden" 
+-              ref={fileUploadRef}
+-              onChange={handleFileSelect}
+-            />
+-            
+-            <div className="bg-card rounded-2xl border-2 border-dashed border-border p-6 flex flex-col items-center text-center">
+-              {previewUrl ? (
+-                <div className="relative w-full aspect-square max-w-[200px] mb-4 rounded-xl overflow-hidden border border-border">
+-                  <img src={previewUrl} alt="Preview" className="w-full h-full object-cover" />
+-                  {isUploading && (
+-                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+-                      <Loader2 className="w-8 h-8 text-white animate-spin" />
+-                    </div>
+-                  )}
+-                </div>
+-              ) : (
+-                <div className="w-20 h-20 rounded-2xl bg-accent flex items-center justify-center mb-4">
+-                  <Camera className="w-10 h-10 text-primary" />
+-                </div>
+-              )}
+-              
+-              <h3 className="font-semibold text-foreground mb-1">
+-                {previewUrl ? "ßÇôßÇ¼ßÇÉßÇ║ßÇòßÇ»ßÇ╢ ßÇ¢ßÇ╜ßÇ▒ßÇ╕ßÇüßÇ╗ßÇÜßÇ║ßÇòßÇ╝ßÇ«ßÇ╕ßÇòßÇ½ßÇòßÇ╝ßÇ«" : "ßÇ₧ßÇ«ßÇ╕ßÇößÇ╛ßÇ╢ ßÇôßÇ¼ßÇÉßÇ║ßÇòßÇ»ßÇ╢ ßÇ¢ßÇ¡ßÇ»ßÇÇßÇ║ßÇòßÇ½"}
+-              </h3>
++            <div className="bg-card rounded-2xl border-2 border-dashed border-border p-8 flex flex-col items-center text-center">
++              <div className="w-20 h-20 rounded-2xl bg-accent flex items-center justify-center mb-4">
++                <Camera className="w-10 h-10 text-primary" />
++              </div>
++              <h3 className="font-semibold text-foreground mb-1">ßÇ₧ßÇ«ßÇ╕ßÇößÇ╛ßÇ╢ ßÇôßÇ¼ßÇÉßÇ║ßÇòßÇ»ßÇ╢ ßÇ¢ßÇ¡ßÇ»ßÇÇßÇ║ßÇòßÇ½</h3>
+               <p className="text-sm text-muted-foreground mb-4">
+                 AI ßÇÇ ßÇ¢ßÇ▒ßÇ¼ßÇéßÇ½ßÇößÇ╛ßÇäßÇ╖ßÇ║ ßÇòßÇ¡ßÇ»ßÇ╕ßÇÖßÇ╜ßÇ╛ßÇ¼ßÇ╕ßÇÖßÇ╗ßÇ¼ßÇ╕ßÇÇßÇ¡ßÇ» ßÇàßÇàßÇ║ßÇåßÇ▒ßÇ╕ßÇòßÇ▒ßÇ╕ßÇòßÇ½ßÇÖßÇèßÇ║
+               </p>
+-              
+               <div className="flex gap-3 w-full">
+-                <Button 
+-                  onClick={triggerUpload} 
+-                  disabled={isUploading}
+-                  className="flex-1 gradient-hero text-primary-foreground"
+-                >
++                <Button className="flex-1 gradient-hero text-primary-foreground">
+                   <Camera className="w-4 h-4 mr-1" /> ßÇôßÇ¼ßÇÉßÇ║ßÇòßÇ»ßÇ╢ßÇ¢ßÇ¡ßÇ»ßÇÇßÇ║
+                 </Button>
+-                <Button 
+-                  variant="outline" 
+-                  onClick={triggerGallery}
+-                  disabled={isUploading}
+-                  className="flex-1"
+-                >
++                <Button variant="outline" className="flex-1">
+                   <Upload className="w-4 h-4 mr-1" /> ßÇ¢ßÇ╜ßÇ▒ßÇ╕ßÇüßÇ╗ßÇÜßÇ║
+                 </Button>
+               </div>
+             </div>
+ 
+-            <AnimatePresence>
+-              {result && (
+-                <motion.div 
+-                  initial={{ opacity: 0, y: 20 }} 
+-                  animate={{ opacity: 1, y: 0 }}
+-                  className="space-y-4"
+-                >
+-                  <div className="bg-card rounded-2xl p-5 shadow-card border border-border">
+-                    <div className="flex items-center justify-between mb-4">
+-                      <div className="flex items-center gap-2">
+-                        <div className={`p-2 rounded-lg ${result.status.includes('Healthy') ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-600'}`}>
+-                          {result.status.includes('Healthy') ? <CheckCircle className="w-5 h-5" /> : <AlertTriangle className="w-5 h-5" />}
+-                        </div>
+-                        <div>
+-                          <p className="text-xs text-muted-foreground">ßÇ¢ßÇ£ßÇÆßÇ║</p>
+-                          <h4 className="font-bold text-foreground">{result.disease}</h4>
+-                        </div>
+-                      </div>
+-                      <div className="text-right">
+-                        <p className="text-xs text-muted-foreground">ßÇÜßÇ»ßÇ╢ßÇÇßÇ╝ßÇèßÇ║ßÇÖßÇ╛ßÇ»</p>
+-                        <p className="font-bold text-primary">{Math.round(result.confidence)}%</p>
+-                      </div>
+-                    </div>
+-
+-                    <div className="grid grid-cols-2 gap-3 mb-4">
+-                      <div className="bg-accent/30 p-3 rounded-xl">
+-                        <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">ßÇ₧ßÇ«ßÇ╕ßÇößÇ╛ßÇ╢</p>
+-                        <p className="text-sm font-semibold">{result.affected_crop}</p>
+-                      </div>
+-                      <div className="bg-accent/30 p-3 rounded-xl">
+-                        <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">ßÇíßÇüßÇ╝ßÇ▒ßÇíßÇößÇ▒</p>
+-                        <p className={`text-sm font-semibold ${result.severity === 'High' ? 'text-destructive' : 'text-primary'}`}>{result.severity}</p>
+-                      </div>
+-                    </div>
+-
+-                    <div className="space-y-4">
+-                      <div>
+-                        <div className="flex items-center gap-1.5 mb-2">
+-                          <Info className="w-4 h-4 text-primary" />
+-                          <h5 className="text-sm font-bold">ßÇ¢ßÇ▒ßÇ¼ßÇéßÇ½ ßÇ£ßÇÇßÇ╣ßÇüßÇÅßÇ¼ßÇÖßÇ╗ßÇ¼ßÇ╕</h5>
+-                        </div>
+-                        <p className="text-xs text-muted-foreground leading-relaxed bg-muted/50 p-3 rounded-lg">
+-                          {result.symptoms}
+-                        </p>
+-                      </div>
+-                      
+-                      <div>
+-                        <div className="flex items-center gap-1.5 mb-2">
+-                          <CheckCircle className="w-4 h-4 text-green-600" />
+-                          <h5 className="text-sm font-bold">ßÇûßÇ╝ßÇ▒ßÇ¢ßÇ╛ßÇäßÇ║ßÇ╕ßÇ¢ßÇößÇ║ ßÇößÇèßÇ║ßÇ╕ßÇ£ßÇÖßÇ║ßÇ╕</h5>
+-                        </div>
+-                        <p className="text-xs text-muted-foreground leading-relaxed bg-green-50/50 p-3 rounded-lg border border-green-100">
+-                          {result.solution}
+-                        </p>
+-                      </div>
+-                    </div>
+-                  </div>
+-                </motion.div>
+-              )}
+-            </AnimatePresence>
+-
+-            {!result && (
+-              <div className="bg-accent/50 rounded-xl p-4">
+-                <h4 className="text-sm font-medium text-accent-foreground mb-2">≡ƒÆí ßÇíßÇÇßÇ╝ßÇ╢ßÇòßÇ╝ßÇ»ßÇüßÇ╗ßÇÇßÇ║</h4>
+-                <ul className="text-xs text-muted-foreground space-y-1">
+-                  <li>ΓÇó ßÇ¢ßÇ╜ßÇÇßÇ║ßÇÇßÇ¡ßÇ» ßÇößÇ«ßÇ╕ßÇößÇ«ßÇ╕ßÇÇßÇòßÇ║ßÇÇßÇòßÇ║ ßÇ¢ßÇ¡ßÇ»ßÇÇßÇ║ßÇòßÇ½</li>
+-                  <li>ΓÇó ßÇíßÇ£ßÇäßÇ║ßÇ╕ßÇ¢ßÇ▒ßÇ¼ßÇäßÇ║ ßÇÇßÇ▒ßÇ¼ßÇäßÇ║ßÇ╕ßÇ₧ßÇ▒ßÇ¼ßÇößÇ▒ßÇ¢ßÇ¼ßÇÉßÇ╜ßÇäßÇ║ ßÇ¢ßÇ¡ßÇ»ßÇÇßÇ║ßÇòßÇ½</li>
+-                  <li>ΓÇó ßÇ¢ßÇ▒ßÇ¼ßÇéßÇ½ ßÇ£ßÇÇßÇ╣ßÇüßÇÅßÇ¼ ßÇ¢ßÇ╛ßÇ¡ßÇ₧ßÇ▒ßÇ¼ ßÇößÇ▒ßÇ¢ßÇ¼ßÇÇßÇ¡ßÇ» ßÇªßÇ╕ßÇàßÇ¼ßÇ╕ßÇòßÇ▒ßÇ╕ ßÇ¢ßÇ¡ßÇ»ßÇÇßÇ║ßÇòßÇ½</li>
+-                </ul>
+-              </div>
+-            )}
++            <div className="bg-accent/50 rounded-xl p-4">
++              <h4 className="text-sm font-medium text-accent-foreground mb-2">≡ƒÆí ßÇíßÇÇßÇ╝ßÇ╢ßÇòßÇ╝ßÇ»ßÇüßÇ╗ßÇÇßÇ║</h4>
++              <ul className="text-xs text-muted-foreground space-y-1">
++                <li>ΓÇó ßÇ¢ßÇ╜ßÇÇßÇ║ßÇÇßÇ¡ßÇ» ßÇößÇ«ßÇ╕ßÇößÇ«ßÇ╕ßÇÇßÇòßÇ║ßÇÇßÇòßÇ║ ßÇ¢ßÇ¡ßÇ»ßÇÇßÇ║ßÇòßÇ½</li>
++                <li>ΓÇó ßÇíßÇ£ßÇäßÇ║ßÇ╕ßÇ¢ßÇ▒ßÇ¼ßÇäßÇ║ ßÇÇßÇ▒ßÇ¼ßÇäßÇ║ßÇ╕ßÇ₧ßÇ▒ßÇ¼ßÇößÇ▒ßÇ¢ßÇ¼ßÇÉßÇ╜ßÇäßÇ║ ßÇ¢ßÇ¡ßÇ»ßÇÇßÇ║ßÇòßÇ½</li>
++                <li>ΓÇó ßÇ¢ßÇ▒ßÇ¼ßÇéßÇ½ ßÇ£ßÇÇßÇ╣ßÇüßÇÅßÇ¼ ßÇ¢ßÇ╛ßÇ¡ßÇ₧ßÇ▒ßÇ¼ ßÇößÇ▒ßÇ¢ßÇ¼ßÇÇßÇ¡ßÇ» ßÇªßÇ╕ßÇàßÇ¼ßÇ╕ßÇòßÇ▒ßÇ╕ ßÇ¢ßÇ¡ßÇ»ßÇÇßÇ║ßÇòßÇ½</li>
++              </ul>
++            </div>
+           </motion.div>
+         ) : (
+           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-3">
